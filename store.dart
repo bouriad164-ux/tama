@@ -144,7 +144,7 @@ class Store extends ChangeNotifier {
     }
     final cs = its.map((e) => e['cat'] as String).toSet().toList();
     return <String, dynamic>{
-      'shop': <String, dynamic>{'name': 'RIAD CHICKEN', 'addr': 'Adresse ...', 'tel': 'Tel ...', 'tables': 10, 'dayStart': 5},
+      'shop': <String, dynamic>{'name': 'RIAD CHICKEN', 'addr': 'Adresse ...', 'tel': 'Tel ...', 'tables': 10, 'tablesOut': 0, 'dayStart': 5},
       'cats': cs,
       'items': its,
       'users': [
@@ -245,6 +245,17 @@ class Store extends ChangeNotifier {
       if (!ok) throw Err('ليست لديك صلاحية لهذا الإجراء');
     }
 
+    // النادل لا يدخل إلا لطلباته؛ الكاشير والمدير يدخلان لكل الطلبات
+    void own(String k) {
+      if (role != 'waiter') return;
+      if (k.startsWith('W')) throw Err('الطلبات السفرية للكاشير فقط');
+      final o = orders[k];
+      if (o == null) return;
+      if ((o['items'] as List).isNotEmpty && o['w'] != by) {
+        throw Err('هذه الطاولة تخص نادلًا آخر');
+      }
+    }
+
     switch (a) {
       case 'login':
         {
@@ -262,6 +273,7 @@ class Store extends ChangeNotifier {
           final p = _prod(g['pid']);
           if (p == null || p['on'] != true) throw Err('المنتج غير متوفر');
           final k = '${g['k']}';
+          own(k);
           final now = DateTime.now().toIso8601String();
           final o = orders.putIfAbsent(k, () => <String, dynamic>{'items': [], 'st': 1, 'w': by, 't': now}) as Map;
           final its = o['items'] as List;
@@ -297,6 +309,7 @@ class Store extends ChangeNotifier {
       case 'chg':
         {
           final k = '${g['k']}';
+          own(k);
           final o = _ord(k);
           final its = o['items'] as List;
           final i = its.indexWhere((e) => e['u'] == g['u']);
@@ -312,6 +325,7 @@ class Store extends ChangeNotifier {
 
       case 'note':
         {
+          own('${g['k']}');
           final o = _ord('${g['k']}');
           for (final e in o['items'] as List) {
             if (e['u'] == g['u']) {
@@ -326,6 +340,7 @@ class Store extends ChangeNotifier {
       case 'send':
         {
           final k = '${g['k']}';
+          own(k);
           final o = _ord(k);
           final n = (o['items'] as List).where((e) => e['s'] != true).toList();
           if (n.isEmpty) throw Err('لا توجد أصناف جديدة للإرسال');
@@ -342,6 +357,7 @@ class Store extends ChangeNotifier {
 
       case 'askbill':
         {
+          own('${g['k']}');
           final o = _ord('${g['k']}');
           if ((o['items'] as List).isEmpty) throw Err('الطلب فارغ');
           o['st'] = 2;
@@ -535,6 +551,7 @@ class Store extends ChangeNotifier {
           shop['addr'] = '${g['addr']}'.trim();
           shop['tel'] = '${g['tel']}'.trim();
           shop['tables'] = _i(g['tables']).clamp(1, 60).toInt();
+          shop['tablesOut'] = _i(g['tablesOut']).clamp(0, 60).toInt();
           shop['dayStart'] = _i(g['dayStart']).clamp(0, 12).toInt();
           if (g['notes'] is List) {
             d['notes'] = [

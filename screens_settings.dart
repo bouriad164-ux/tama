@@ -321,6 +321,7 @@ class _ShopTabState extends State<_ShopTab> {
   final addr = TextEditingController(text: '${app.store.shop['addr']}');
   final tel = TextEditingController(text: '${app.store.shop['tel']}');
   final tables = TextEditingController(text: '${app.store.shop['tables'] ?? 10}');
+  final tablesOut = TextEditingController(text: '${app.store.shop['tablesOut'] ?? 0}');
   final dayStart = TextEditingController(text: '${app.store.shop['dayStart'] ?? 5}');
   final notes = TextEditingController(text: app.store.notes.join('، '));
 
@@ -332,7 +333,9 @@ class _ShopTabState extends State<_ShopTab> {
         const SizedBox(height: 12),
         TextField(controller: tel, decoration: deco('الهاتف')),
         const SizedBox(height: 12),
-        TextField(controller: tables, keyboardType: TextInputType.number, decoration: deco('عدد الطاولات')),
+        TextField(controller: tables, keyboardType: TextInputType.number, decoration: deco('عدد طاولات الداخل')),
+        const SizedBox(height: 12),
+        TextField(controller: tablesOut, keyboardType: TextInputType.number, decoration: deco('عدد طاولات الخارج')),
         const SizedBox(height: 12),
         TextField(
           controller: dayStart,
@@ -353,6 +356,7 @@ class _ShopTabState extends State<_ShopTab> {
               'addr': addr.text,
               'tel': tel.text,
               'tables': int.tryParse(tables.text.trim()) ?? 10,
+              'tablesOut': int.tryParse(tablesOut.text.trim()) ?? 0,
               'dayStart': int.tryParse(dayStart.text.trim()) ?? 5,
               'notes': notes.text.split(RegExp(r'[,،]')),
             });
