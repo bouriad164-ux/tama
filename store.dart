@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'menu_data.dart';
+import 'printer.dart';
 import 'sha.dart';
 
 class Err implements Exception {
@@ -245,6 +246,12 @@ class Store extends ChangeNotifier {
       if (!ok) throw Err('ليست لديك صلاحية لهذا الإجراء');
     }
 
+    void printOut(String text) {
+      final ip = '${shop['printerIp'] ?? ''}'.trim();
+      if (ip.isEmpty) return;
+      unawaited(Printer.printText(ip, text));
+    }
+
     // النادل لا يدخل إلا لطلباته؛ الكاشير والمدير يدخلان لكل الطلبات
     void own(String k) {
       if (role != 'waiter') return;
@@ -352,7 +359,9 @@ class Store extends ChangeNotifier {
             e['s'] = true;
           }
           changed();
-          return {'ticket': lines.join('\n')};
+          final ticket = lines.join('\n');
+          printOut(ticket);
+          return {'ticket': ticket};
         }
 
       case 'askbill':
@@ -421,6 +430,7 @@ class Store extends ChangeNotifier {
           final bill = billText(shop, whereOf(k), its, sub, disc, tot, no: sale['no'] as int, t: now);
           orders.remove(k);
           changed(now: true);
+          printOut(bill);
           return {'bill': bill};
         }
 
@@ -550,6 +560,7 @@ class Store extends ChangeNotifier {
           shop['name'] = '${g['name']}'.trim();
           shop['addr'] = '${g['addr']}'.trim();
           shop['tel'] = '${g['tel']}'.trim();
+          shop['printerIp'] = '${g['printerIp'] ?? ''}'.trim();
           shop['tables'] = _i(g['tables']).clamp(1, 60).toInt();
           shop['tablesOut'] = _i(g['tablesOut']).clamp(0, 60).toInt();
           shop['dayStart'] = _i(g['dayStart']).clamp(0, 12).toInt();

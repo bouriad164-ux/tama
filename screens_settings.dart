@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app.dart';
 import 'sha.dart';
+import 'printer.dart';
 import 'store.dart';
 import 'theme.dart';
 
@@ -320,6 +321,7 @@ class _ShopTabState extends State<_ShopTab> {
   final name = TextEditingController(text: '${app.store.shop['name']}');
   final addr = TextEditingController(text: '${app.store.shop['addr']}');
   final tel = TextEditingController(text: '${app.store.shop['tel']}');
+  final printerIp = TextEditingController(text: '${app.store.shop['printerIp'] ?? ''}');
   final tables = TextEditingController(text: '${app.store.shop['tables'] ?? 10}');
   final tablesOut = TextEditingController(text: '${app.store.shop['tablesOut'] ?? 0}');
   final dayStart = TextEditingController(text: '${app.store.shop['dayStart'] ?? 5}');
@@ -332,6 +334,30 @@ class _ShopTabState extends State<_ShopTab> {
         TextField(controller: addr, decoration: deco('العنوان')),
         const SizedBox(height: 12),
         TextField(controller: tel, decoration: deco('الهاتف')),
+        const SizedBox(height: 12),
+        TextField(
+          controller: printerIp,
+          keyboardType: TextInputType.number,
+          decoration: deco('عنوان الطابعة IP (اتركه فارغًا لإيقاف الطباعة)', hint: '192.168.0.93'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.print),
+          label: const Text('تجربة الطباعة'),
+          onPressed: () async {
+            final ip = printerIp.text.trim();
+            if (ip.isEmpty) {
+              toast('اكتب عنوان الطابعة أولًا', err: true);
+              return;
+            }
+            final err = await Printer.printText(ip, 'TEST IMPRIMANTE\nTama\nEpson TM-T88V\nMerci pour votre visite');
+            if (err == null) {
+              toast('تم إرسال ورقة التجربة');
+            } else {
+              toast(err, err: true);
+            }
+          },
+        ),
         const SizedBox(height: 12),
         TextField(controller: tables, keyboardType: TextInputType.number, decoration: deco('عدد طاولات الداخل')),
         const SizedBox(height: 12),
@@ -355,6 +381,7 @@ class _ShopTabState extends State<_ShopTab> {
               'name': name.text,
               'addr': addr.text,
               'tel': tel.text,
+              'printerIp': printerIp.text.trim(),
               'tables': int.tryParse(tables.text.trim()) ?? 10,
               'tablesOut': int.tryParse(tablesOut.text.trim()) ?? 0,
               'dayStart': int.tryParse(dayStart.text.trim()) ?? 5,
